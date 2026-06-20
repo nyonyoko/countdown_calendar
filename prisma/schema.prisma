@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  username     String     @unique
+  passwordHash String
+  role         String     @default("USER")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  lastLoginAt  DateTime?
+  events       Event[]
+  categories   Category[]
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  color     String
+  icon      String
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events    Event[]
+
+  @@unique([userId, name])
+}
+
+model Event {
+  id             String    @id @default(cuid())
+  title          String
+  notes          String?
+  startAt        DateTime
+  endAt          DateTime
+  isAllDay       Boolean   @default(false)
+  repeatRule     String    @default("NONE")
+  repeatInterval Int       @default(1)
+  countdownBasis String    @default("START")
+  status         String    @default("ACTIVE")
+  color          String
+  icon           String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  userId         String
+  categoryId     String?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category       Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([userId, startAt])
+}
+
